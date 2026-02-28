@@ -110,7 +110,7 @@ void sd_logger_log_reading(air_quality_reading_t *reading) {
     }
 
     // --- Write timestamp + data as a CSV-like string ---
-    int chars_written = f_printf(&fil, "%s,PM1.0:%u,PM2.5:%u,PM4.0:%u,PM10:%u,T:%i,H:%i,VOC:%i,NOx:%i,CO2:%u\n", 
+    int chars_written = f_printf(&fil, "%s,PM1.0:%u,PM2.5:%u,PM4.0:%u,PM10.0:%u,T:%d,H:%d,VOC:%d,NOx:%d,CO2:%u\n", 
         timestamp_buf,
         reading->mass_concentration_pm1p0,
         reading->mass_concentration_pm2p5,
