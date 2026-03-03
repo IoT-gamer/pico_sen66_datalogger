@@ -38,6 +38,12 @@ void ble_server_handle_hci_event(uint8_t packet_type, uint16_t channel, uint8_t 
  */
 void ble_server_notify_sen66(air_quality_reading_t *reading);
 
+/**
+ * @brief Sends a BLE notification with the battery percentage.
+ * Payload is 1 byte (uint8_t).
+ */
+void ble_server_notify_battery(uint8_t percentage);
+
 // --- State Management Functions ---
 hci_con_handle_t ble_server_get_con_handle(void);
 void ble_server_set_con_handle(hci_con_handle_t handle);

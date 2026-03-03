@@ -13,6 +13,7 @@
 #include "sen66_i2c.h"
 #include "sensirion_common.h"
 #include "sensirion_i2c_hal.h"
+#include "battery.h"
 
 extern void ble_server_notify_sen66(air_quality_reading_t *reading);
 
@@ -37,6 +38,9 @@ extern void ble_server_start_advertising(void);
 extern void ble_server_stop_advertising(void);
 extern bool ble_server_is_rtc_synced(void);
 extern hci_con_handle_t ble_server_get_con_handle(void);
+
+// Function Prototypes from battery.c/h
+extern void ble_server_notify_battery(uint8_t percentage);
 
 // --- Function Declarations ---
 static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
@@ -67,6 +71,12 @@ static void run_sensor_read_and_notify(void) {
     if (err == 0) {
         ble_server_notify_sen66(&current_reading);
     }
+
+    // --- Battery Logic ---
+    uint8_t bat_percent = battery_get_percentage();
+    ble_server_notify_battery(bat_percent);
+    // Optional: Print to console for debug
+    // printf("Battery: %d%%\n", bat_percent);
 }
 
 /**
@@ -242,6 +252,9 @@ static void heartbeat_handler(struct btstack_timer_source *ts) {
 int main() {
     stdio_init_all();
     sleep_ms(2000); // Wait for stdio
+
+    // Initialize battery monitor and tell it we are using NiMH
+    battery_init(BATTERY_TYPE_NIMH_4CELL);
 
     // --- Initialize SEN66 Sensor ---
     printf("Initializing SEN66 Sensor...\n");

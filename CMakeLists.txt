@@ -64,6 +64,7 @@ add_executable(pico_sen66_datalogger
         hw_config.c
         sd_logger.c
         sensirion_i2c_hal.c
+        battery.c
         ${sensirion_sen66_SOURCE_DIR}/sen66_i2c.c
         ${sensirion_sen66_SOURCE_DIR}/sensirion_common.c
         ${sensirion_sen66_SOURCE_DIR}/sensirion_i2c.c
@@ -91,6 +92,7 @@ target_link_libraries(pico_sen66_datalogger
         hardware_spi
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         hardware_i2c
+        hardware_adc
 )
 
 
