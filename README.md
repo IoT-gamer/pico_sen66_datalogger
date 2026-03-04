@@ -105,3 +105,6 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 ## Acknowledgments
 * [embedded-i2c-sen66](https://github.com/Sensirion/embedded-i2c-sen66) - Sensirion's official C driver for the SEN66 sensor.
 * [no-OS-FatFS-SD-SDIO-SPI-RPi-Pico](https://github.com/carlk3/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico) - A simple FATFS SD card driver for the Raspberry Pi Pico.
+* [pico-examples](https://github.com/raspberrypi/pico-examples)
+    - [read_vsys](https://github.com/raspberrypi/pico-examples/tree/master/adc/read_vsys)
+    - [ble standalone](https://github.com/raspberrypi/pico-examples/tree/master/pico_w/bt/standalone)
