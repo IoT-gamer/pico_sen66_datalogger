@@ -1,12 +1,21 @@
 #include "battery.h"
 #include "pico/stdlib.h"
 #include "hardware/adc.h"
+#include "pico/cyw43_arch.h"
 
-// Standard conversion for Pico W / Pico 2 W VSYS division (VSYS -> 1/3 divider -> ADC)
-#define CONVERSION_FACTOR (3.0f * 3.3f / (1 << 12))
+// Pico W / Pico 2W Specific Defines
+#define PICO_POWER_SAMPLE_COUNT 16
+#define PICO_VSYS_PIN 29
+#define PICO_FIRST_ADC_PIN 26
+
+// Standard conversion factor for 12-bit ADC
+#define CONVERSION_FACTOR (3.3f / (1 << 12))
 
 // Store the active battery type
 static battery_type_t current_battery_type = BATTERY_TYPE_LIPO_LINEAR;
+
+// // Store the smoothed voltage across function calls
+static float filtered_voltage = 0.0f;
 
 // --- NiMH Curve Definitions ---
 typedef struct {
@@ -33,20 +42,59 @@ void battery_init(battery_type_t type) {
 }
 
 float battery_get_voltage(void) {
-    adc_gpio_init(29);
-    adc_select_input(3); // Input 3 is GPIO 29
+    // Wake up the CYW43 chip to ensure accurate VSYS reading
+    cyw43_arch_gpio_get(CYW43_WL_GPIO_VBUS_PIN);
 
-    // Discard the first few readings as they can be unstable after switching mux
-    for (int i = 0; i < 3; i++) {
-        adc_read();
+    // Setup ADC for VSYS pin
+    adc_gpio_init(PICO_VSYS_PIN);
+    adc_select_input(PICO_VSYS_PIN - PICO_FIRST_ADC_PIN);
+
+    // Lock CYW43 architecture to prevent BLE background tasks from interfering
+    cyw43_thread_enter();
+
+    adc_fifo_setup(true, false, 0, false, false);
+    adc_run(true);
+
+    // Discard the initial low/unstable values
+    int ignore_count = PICO_POWER_SAMPLE_COUNT;
+    while (!adc_fifo_is_empty() || ignore_count-- > 0) {
+        (void)adc_fifo_get_blocking();
     }
-    
-    uint16_t raw = adc_read();
-    return raw * CONVERSION_FACTOR;
+
+    // Read multiple samples into vsys accumulator
+    uint32_t vsys = 0;
+    for(int i = 0; i < PICO_POWER_SAMPLE_COUNT; i++) {
+        uint16_t val = adc_fifo_get_blocking();
+        vsys += val;
+    }
+
+    // Clean up ADC state
+    adc_run(false);
+    adc_fifo_drain();
+
+    // Unlock CYW43 architecture
+    cyw43_thread_exit();
+
+    // Calculate the instant voltage
+    vsys /= PICO_POWER_SAMPLE_COUNT;
+    float instant_voltage = vsys * 3 * CONVERSION_FACTOR;
+
+    // --- EXPONENTIAL MOVING AVERAGE (EMA) FILTER ---
+    if (filtered_voltage == 0.0f) {
+        // First run: initialize the filter to the current reading
+        filtered_voltage = instant_voltage; 
+    } else {
+        // Smoothing factor (Alpha). 
+        // 0.1 means: Trust the new reading 10%, trust the historical average 90%.
+        // Lower alpha = smoother, but slower to update.
+        const float alpha = 0.1f; 
+        filtered_voltage = (alpha * instant_voltage) + ((1.0f - alpha) * filtered_voltage);
+    }
+
+    return filtered_voltage;
 }
 
 // --- Calculation Helpers ---
-
 static uint8_t calc_lipo_linear(float voltage) {
     const float max_volts = 4.2f;
     const float min_volts = 3.0f;

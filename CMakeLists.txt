@@ -93,6 +93,7 @@ target_link_libraries(pico_sen66_datalogger
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         hardware_i2c
         hardware_adc
+        hardware_gpio
 )
 
 
