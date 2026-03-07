@@ -50,6 +50,63 @@ static void enter_server_mode(void);
 static void run_sensor_read_and_log(void);
 static void live_update_handler(struct btstack_timer_source *ts);
 
+static bool get_filtered_sen66_reading(air_quality_reading_t *filtered_reading) {
+    // Static variables persist their values across function calls
+    static float ema_pm1p0 = -1.0f;
+    static float ema_pm2p5 = -1.0f;
+    static float ema_pm4p0 = -1.0f;
+    static float ema_pm10p0 = -1.0f;
+
+    // Alpha determines how much to trust the NEW reading vs the OLD average.
+    // 0.2f means 20% new reading, 80% historical average. 
+    const float alpha = 0.2f;
+
+    air_quality_reading_t raw = {0};
+    int16_t err = sen66_read_measured_values_as_integers(
+        &raw.mass_concentration_pm1p0,
+        &raw.mass_concentration_pm2p5,
+        &raw.mass_concentration_pm4p0,
+        &raw.mass_concentration_pm10p0,
+        &raw.ambient_humidity,
+        &raw.ambient_temperature,
+        &raw.voc_index,
+        &raw.nox_index,
+        &raw.co2);
+
+    if (err != 0) {
+        return false; // Read failed
+    }
+
+    // Initialize the filter on the very first successful read
+    if (ema_pm2p5 < 0.0f) {
+        ema_pm1p0 = (float)raw.mass_concentration_pm1p0;
+        ema_pm2p5 = (float)raw.mass_concentration_pm2p5;
+        ema_pm4p0 = (float)raw.mass_concentration_pm4p0;
+        ema_pm10p0 = (float)raw.mass_concentration_pm10p0;
+    } else {
+        // Apply Exponential Moving Average (EMA)
+        ema_pm1p0 = (alpha * raw.mass_concentration_pm1p0) + ((1.0f - alpha) * ema_pm1p0);
+        ema_pm2p5 = (alpha * raw.mass_concentration_pm2p5) + ((1.0f - alpha) * ema_pm2p5);
+        ema_pm4p0 = (alpha * raw.mass_concentration_pm4p0) + ((1.0f - alpha) * ema_pm4p0);
+        ema_pm10p0 = (alpha * raw.mass_concentration_pm10p0) + ((1.0f - alpha) * ema_pm10p0);
+    }
+
+    // Copy the smoothed PM values into the output struct (rounding to nearest integer)
+    filtered_reading->mass_concentration_pm1p0 = (uint16_t)(ema_pm1p0 + 0.5f);
+    filtered_reading->mass_concentration_pm2p5 = (uint16_t)(ema_pm2p5 + 0.5f);
+    filtered_reading->mass_concentration_pm4p0 = (uint16_t)(ema_pm4p0 + 0.5f);
+    filtered_reading->mass_concentration_pm10p0 = (uint16_t)(ema_pm10p0 + 0.5f);
+
+    // Pass through the environmental and gas readings un-filtered (they change slowly by nature)
+    filtered_reading->ambient_humidity = raw.ambient_humidity;
+    filtered_reading->ambient_temperature = raw.ambient_temperature;
+    filtered_reading->voc_index = raw.voc_index;
+    filtered_reading->nox_index = raw.nox_index;
+    filtered_reading->co2 = raw.co2;
+
+    return true;
+}
+
 /**
  * @brief Performs the sensor read and BLE notification.
  * (Runs every 5 seconds while connected)
@@ -57,18 +114,7 @@ static void live_update_handler(struct btstack_timer_source *ts);
 static void run_sensor_read_and_notify(void) {
     air_quality_reading_t current_reading = {0};
     
-    int16_t err = sen66_read_measured_values_as_integers(
-        &current_reading.mass_concentration_pm1p0, 
-        &current_reading.mass_concentration_pm2p5,
-        &current_reading.mass_concentration_pm4p0, 
-        &current_reading.mass_concentration_pm10p0,
-        &current_reading.ambient_humidity, 
-        &current_reading.ambient_temperature, 
-        &current_reading.voc_index, 
-        &current_reading.nox_index,
-        &current_reading.co2);
-
-    if (err == 0) {
+    if (get_filtered_sen66_reading(&current_reading)) {
         ble_server_notify_sen66(&current_reading);
     }
 
@@ -85,19 +131,8 @@ static void run_sensor_read_and_notify(void) {
  */
 static void run_sensor_read_and_log(void) {
     air_quality_reading_t current_reading = {0};
-    
-    int16_t err = sen66_read_measured_values_as_integers(
-        &current_reading.mass_concentration_pm1p0, 
-        &current_reading.mass_concentration_pm2p5,
-        &current_reading.mass_concentration_pm4p0, 
-        &current_reading.mass_concentration_pm10p0,
-        &current_reading.ambient_humidity, 
-        &current_reading.ambient_temperature, 
-        &current_reading.voc_index, 
-        &current_reading.nox_index,
-        &current_reading.co2);
 
-    if (err == 0) {
+    if (get_filtered_sen66_reading(&current_reading)) {
         // Console Debug Output
         printf("Log Cycle -> PM1.0: %u | PM2.5: %u | PM4.0: %u | PM10: %u | VOC: %i | NOx: %i | CO2: %u | T: %i | H: %i\n",
                current_reading.mass_concentration_pm1p0,
@@ -113,7 +148,7 @@ static void run_sensor_read_and_log(void) {
         // Log Combined Data to SD Card
         sd_logger_log_reading(&current_reading);
     } else {
-        printf("SEN66 read failed with error: %i\n", err);
+        printf("SEN66 read failed.\n");
     }
 }
 
