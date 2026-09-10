@@ -1,4 +1,5 @@
 #include "ble_server.h"
+#include "sen66_i2c.h"
 #include <stdio.h>
 #include <string.h>
 #include "btstack.h"
@@ -260,6 +261,12 @@ static int att_write_callback(hci_con_handle_t connection_handle, uint16_t att_h
             start_streaming_file(filename);
         } else if (strncmp(command_buffer, "LIST", 4) == 0) {
             printf("File listing not yet implemented.\n");
+        } else if (strncmp(command_buffer, "CLEAN_FAN", 9) == 0) {
+            printf("Executing SEN66 Fan Cleaning...\n");
+            int16_t err = sen66_start_fan_cleaning();
+            if (err != 0) {
+                printf("Fan cleaning command failed (Err: %i)\n", err);
+            }
         }
         return 0;
     }

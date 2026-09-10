@@ -17,6 +17,7 @@ The device logs data to an **SD Card** every 15 minutes and acts as a **BLE Peri
     * **Live Updates:** Notifies connected clients of all 9 SEN66 environmental metrics every 5 seconds.
     * **File Transfer:** Allows clients to request and stream logged files wirelessly.
     * **RTC Synchronization:** Syncs the Pico's internal clock via BLE for accurate timestamps.
+    * **Sensor Maintenance:** Triggers the SEN66 internal fan cleaning procedure remotely via command.
 * **Low Power Design:** Uses the Pico's AON (Always-on) Timer for scheduling.
 
 *(Note: the AON timer is only compatible with the RP2350-based Pico 2 W, not the original RP2040 Pico W)* 
@@ -65,7 +66,7 @@ The device advertises as "SEN66 Logger". Service UUID: `0xAAA0`.
 | Characteristic | UUID | Type | Description |
 | :--- | :--- | :--- | :--- |
 | **RTC Sync** | `0xAAA1` | Write | Write 7 bytes: `[Year_H, Year_L, Month, Day, Hour, Min, Sec]`. |
-| **Command** | `0xAAA2` | Write | Send `GET:<filename>` or `LIST`. |
+| **Command** | `0xAAA2` | Write | Send `GET:<filename>`, `LIST`, or `CLEAN FAN`. |
 | **File Stream** | `0xAAA3` | Notify | File content stream (64-byte chunks). Ends with `$$EOT$$`. |
 | **Live SEN66 Data** | `0xAAA4` | Notify | 18 bytes (9x `int16_t`/`uint16_t`): `[PM1.0, PM2.5, PM4.0, PM10.0, Hum, Temp, VOC, NOx, CO2]` (Little Endian). |
 | **Battery Level** | `0xAAA5` | Read / Notify | 1 byte (`uint8_t`): Battery percentage (`0-100`). |
