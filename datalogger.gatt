@@ -23,7 +23,3 @@ CHARACTERISTIC, 0xAAA3, NOTIFY | DYNAMIC,
 // Pico sends all 9 SEN66 values (18 bytes total, Little Endian)
 // Order: [PM1.0, PM2.5, PM4.0, PM10.0, Humidity, Temp, VOC, NOx, CO2]
 CHARACTERISTIC, 0xAAA4, NOTIFY | DYNAMIC,
-
-// Battery Level Characteristic
-// Sends the battery percentage (0-100) as a single uint8 byte
-CHARACTERISTIC, 0xAAA5, READ | NOTIFY | DYNAMIC,

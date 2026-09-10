@@ -9,7 +9,6 @@
 #include "datalogger.h" // Generated from datalogger.gatt
 #include "ff.h"         
 #include "f_util.h"
-#include "battery.h" 
 
 #ifndef datetime_t
 typedef struct {
@@ -129,14 +128,6 @@ void ble_server_notify_sen66(air_quality_reading_t *reading) {
 
     // Notify using characteristic AAA4 
     att_server_notify(server_con_handle, ATT_CHARACTERISTIC_0xAAA4_01_VALUE_HANDLE, buffer, sizeof(buffer));
-}
-
-// Battery Percentage Notification
-void ble_server_notify_battery(uint8_t percentage) {
-    if (server_con_handle == HCI_CON_HANDLE_INVALID) return;
-
-    // Notify characteristic 0xAAA5
-    att_server_notify(server_con_handle, ATT_CHARACTERISTIC_0xAAA5_01_VALUE_HANDLE, &percentage, 1);
 }
 
 // --- Private Functions (File Streaming) ---
@@ -269,14 +260,6 @@ static int att_write_callback(hci_con_handle_t connection_handle, uint16_t att_h
             }
         }
         return 0;
-    }
-
-    // Handle Battery Read
-    if (att_handle == ATT_CHARACTERISTIC_0xAAA5_01_VALUE_HANDLE) {
-        if (buffer) {
-            buffer[0] = battery_get_percentage();
-        }
-        return 1; // Return 1 byte
     }
 
     return 0;

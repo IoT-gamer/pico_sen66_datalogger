@@ -11,7 +11,6 @@ The device logs data to an **SD Card** every 15 minutes and acts as a **BLE Peri
 * **Particulate Monitoring:** Reads mass concentration for PM1.0, PM2.5, PM4.0, and PM10.0 (µg/m³).
 * **Gas Monitoring:** Reads VOC index, NOx index, and CO2 concentration (ppm).
 * **Environmental Monitoring:** Reads ambient Temperature (°C) and Relative Humidity (%RH).
-* **Power Monitoring:** Measures VSYS voltage to report battery percentage, featuring selectable chemistry profiles (linear LiPo/Li-Ion or a specialized discharge curve for 4-cell NiMH packs).
 * **SD Card Logging:** Logs combined sensor data every 15 minutes to daily CSV files (e.g., `2025-10-30.txt`).
 * **BLE Connectivity:**
     * **Live Updates:** Notifies connected clients of all 9 SEN66 environmental metrics every 5 seconds.
@@ -27,9 +26,6 @@ The device logs data to an **SD Card** every 15 minutes and acts as a **BLE Peri
 * **MCU:** Raspberry Pi Pico 2 W.
 * **Sensor:** Sensirion SEN66 Environmental Sensor Node.
 * **Storage:** SD Card Module (SPI Interface) + MicroSD Card (Formatted FAT32).
-* **Power:** Configured for 4-cell NiMH battery pack or standard 1S LiPo/Li-Ion via VSYS.
-
-*(Note: for 4-cell NiMH, Since 5.6V is slightly above the 5.5V absolute max rating of the Pico's RT6150 buck-boost converter, you might consider letting the batteries rest for an hour after pulling them off the charger so their "surface charge" burns off down to ~5.4V before plugging them in!)
 
 ## Wiring Guide
 
@@ -69,7 +65,6 @@ The device advertises as "SEN66 Logger". Service UUID: `0xAAA0`.
 | **Command** | `0xAAA2` | Write | Send `GET:<filename>`, `LIST`, or `CLEAN FAN`. |
 | **File Stream** | `0xAAA3` | Notify | File content stream (64-byte chunks). Ends with `$$EOT$$`. |
 | **Live SEN66 Data** | `0xAAA4` | Notify | 18 bytes (9x `int16_t`/`uint16_t`): `[PM1.0, PM2.5, PM4.0, PM10.0, Hum, Temp, VOC, NOx, CO2]` (Little Endian). |
-| **Battery Level** | `0xAAA5` | Read / Notify | 1 byte (`uint8_t`): Battery percentage (`0-100`). |
 
 **Note:** Temperature and Humidity in `0xAAA4` are transmitted as `int16_t` values scaled by 200 and 100 respectively, matching the Sensirion data sheet.
 
