@@ -39,6 +39,8 @@ The SEN66 requires only a single I2C bus.
 | **Power** | `3V3(OUT)` | VDD (Requires 3.3V) |
 | **Ground** | `GND` | GND |
 
+⚠️ Try connecting its own separate regulated power supply if Sensirion PM values are unsual.
+
 **Note**: Pins 5 and 6 on the SEN66 are not connected (see [Setup Guide](https://github.com/Sensirion/embedded-i2c-sen66?tab=readme-ov-file#setup-guide) for details).
 
 ### SD Card (SPI1)
@@ -53,7 +55,7 @@ Standard SPI connection for data logging.
 | **VCC** | `3V3_OUT` | Power  |
 | **GND** | `GND` | Ground  |
 
-**Note:** Some SD card readers require 5V power.
+⚠️ Try connecting its own separate regulated power supply if Sensirion PM values are unsual.
 
 ## BLE Interface (GATT Profile)
 
